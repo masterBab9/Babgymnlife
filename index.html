@@ -923,6 +923,21 @@ window.addEventListener('popstate',()=>{
     try{history.pushState({app:true},'');}catch(_){}
     return;
   }
+  /* 編輯肌群項目 + 按了鉛筆 -> 等同按綠色 ✓ 保存 */
+  if(state.page==='add-exercise'&&state.editMode&&state.editingItemId){
+    const items=state.library[state.activeMuscle]||[];
+    const item=items.find(x=>x.id===state.editingItemId);
+    const inp=$('#editInput');
+    if(item&&inp){
+      const name=inp.value.trim();
+      if(!name){toast('名稱不能為空');inp.focus();return;}
+      item.name=name;saveData();state.editingItemId=null;updateOverlay();toast('已更新項目');
+    }else{
+      state.editingItemId=null;updateOverlay();
+    }
+    try{history.pushState({app:true},'');}catch(_){}
+    return;
+  }
   /* 編輯肌群項目 -> 完成 */
   if(state.page==='add-exercise'&&state.editMode){
     state.editMode=false;state.editingItemId=null;updateOverlay();
