@@ -185,13 +185,14 @@
 
   .rec-row{
     flex:0 0 auto;min-height:var(--rh,34px);
-    display:flex;align-items:center;gap:8px;padding:6px 10px;
+    display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:5px 10px;
     background:var(--surface-2);border-radius:9px;
     border-left:3px solid var(--muted);font-size:var(--rf,13px);
   }
-  .rec-muscle{flex:0 0 auto;font-size:var(--rs,10px);font-weight:800;letter-spacing:.02em;min-width:18px;text-align:center;align-self:flex-start;padding-top:2px;}
-  .rec-name{flex:1;min-width:0;overflow-wrap:anywhere;word-break:break-word;white-space:normal;font-weight:500;line-height:1.35;}
-  .rec-count{flex:0 0 auto;font-size:var(--rs,10px);font-weight:800;color:var(--accent);margin-left:4px;font-variant-numeric:tabular-nums;background:rgba(182,255,60,.12);padding:1px 7px;border-radius:999px;align-self:flex-start;margin-top:2px;}
+  .rec-top{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.2;}
+  .rec-muscle{flex:0 0 auto;font-size:var(--rs,10px);font-weight:800;letter-spacing:.02em;min-width:0;text-align:left;}
+  .rec-name{flex:0 0 auto;min-width:0;overflow-wrap:anywhere;word-break:break-word;white-space:normal;font-weight:500;line-height:1.25;}
+  .rec-count{flex:0 0 auto;font-size:var(--rs,10px);font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;background:rgba(182,255,60,.12);padding:1px 7px;border-radius:999px;}
   .rec-empty{flex:1;text-align:center;padding:40px 16px;color:var(--muted);font-size:13px;line-height:1.7;}
   .rec-row.deletable{cursor:pointer;position:relative;}
   .rec-row.deletable:hover{background:rgba(255,93,93,.14);border-left-color:var(--danger)!important;}
@@ -681,7 +682,7 @@ function cardHTML(dateStr,position){
     const shortDate=`${d.getMonth()+1}/${d.getDate()}`;
     headHTML=`<div class="card-head card-head-mini"><span class="card-date-mini">${shortDate}</span></div>`;
   }
-  const rows=groups.length?groups.map(g=>`<div class="rec-row ${isDelete?'deletable':''}" data-muscle="${g.muscleKey}" data-exercise="${esc(g.exerciseName)}" style="border-left-color:${itemColor(g.muscleKey)}"><span class="rec-muscle" style="color:${itemColor(g.muscleKey)}">${muscleShort(g.muscleKey)}</span><span class="rec-name">${esc(g.exerciseName)}</span>${isCenter?`<span class="rec-count">×${g.count}</span>`:''}</div>`).join(''):'<div class="rec-empty">這天還沒有紀錄</div>';
+  const rows=groups.length?groups.map(g=>`<div class="rec-row ${isDelete?'deletable':''}" data-muscle="${g.muscleKey}" data-exercise="${esc(g.exerciseName)}" style="border-left-color:${itemColor(g.muscleKey)}"><div class="rec-top"><span class="rec-muscle" style="color:${itemColor(g.muscleKey)}">${muscleShort(g.muscleKey)}</span>${isCenter?`<span class="rec-count">×${g.count}</span>`:''}</div><span class="rec-name">${esc(g.exerciseName)}</span></div>`).join(''):'<div class="rec-empty">這天還沒有紀錄</div>';
   return `${headHTML}<div class="stack-wrap"><div class="stack ${density}">${rows}</div></div>`;
 }
 
