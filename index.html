@@ -328,7 +328,12 @@
 
   .toast{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 80px);transform:translate(-50%,12px);background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:999px;font-size:12.5px;white-space:nowrap;opacity:0;transition:opacity .25s,transform .25s;z-index:100;pointer-events:none;}
   .toast.show{opacity:1;transform:translate(-50%,0);}
-
+  .app-version{
+    position:fixed;left:6px;bottom:calc(var(--safe-bottom) + 4px);
+    font-size:7px;line-height:1;color:var(--muted);
+    z-index:60;pointer-events:none;user-select:none;
+    white-space:nowrap;opacity:.85;
+  }
   .day-modal-overlay{
     position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
     display:flex;justify-content:center;align-items:flex-start;padding-top:30vh;animation:fadeIn .18s ease;
@@ -446,9 +451,11 @@
 </nav>
 
 <div id="app"></div>
-
+<div class="app-version" id="appVersion"></div>
 <script>
 const STORAGE_KEY='fitlog.v15',RETENTION=14,SUMMARY_DAYS=7,LOOKBACK_DAYS=14,GOAL_FX_COUNT=30;
+const APP_VERSION_TIME='2026-11-29 14:30';
+
 
 const DEFAULT_ITEMS=[
   {key:'chest',name:'胸肌',color:'#4a9eff',type:'muscle',unit:'組'},
@@ -1009,6 +1016,14 @@ function init(){
     history.pushState({app:true},'');
   }catch(e){}
   render();
+  const verEl=document.getElementById('appVersion');
+  if(verEl){
+    verEl.textContent='更新：'+APP_VERSION_TIME;
+    fetch('./version.json?t='+Date.now())
+      .then(r=>r.ok?r.json():null)
+      .then(d=>{if(d&&d.time)verEl.textContent='更新：'+d.time;})
+      .catch(()=>{});
+  }
   if(removed>0)setTimeout(()=>toast(`已自動清除 ${removed} 筆超過兩週的舊紀錄`),600);
   window.addEventListener('focus',()=>{if(purgeExpired()>0){render();toast('已清除超過兩週的舊紀錄');}});
   setInterval(()=>{if(purgeExpired()>0){render();toast('已清除超過兩週的舊紀錄');}},60*60*1000);
