@@ -122,6 +122,11 @@
   }
   .goal-fab:hover{background:rgba(255,215,0,.12);border-color:#ffd700;filter:brightness(1.08);}
   .goal-fab:active{transform:scale(.93);}
+  .goal-fab.exit-btn {
+    left: 50%; right: auto; transform: translateX(-50%);
+    border-color: rgba(255,93,93,.5); color: #ff5d5d;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 14px rgba(255,93,93,.18);
+  }
 
   .records-page{
     position:fixed;top:0;left:0;right:0;bottom:0;
@@ -167,7 +172,6 @@
   .card-head-mini{padding-bottom:6px;margin-bottom:6px;}
   .card-date-mini{font-size:13px;font-weight:700;color:var(--muted);}
 
-  /* 可滾動的運動卡片 */
   .stack-wrap{
     flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;
     padding:0 2px;-webkit-overflow-scrolling:touch;touch-action:pan-y;
@@ -179,7 +183,6 @@
   .stack.density-4{--rh:20px;--rf:10px;--rs:8.5px;gap:2px;}
   .stack.density-5{--rh:17px;--rf:9px;--rs:8px;gap:2px;}
 
-  /* 自動換行，完整顯示名稱 */
   .rec-row{
     flex:0 0 auto;min-height:var(--rh,34px);
     display:flex;align-items:center;gap:8px;padding:6px 10px;
@@ -521,8 +524,6 @@ function brandHTML(){
 
 const state={page:'home',mode:'view',centerDate:daysAgoStr(1),activeMuscle:null,records:[],library:{},editMode:false,editingItemId:null,historyRange:7,items:[],homeOrder:[],homeVisible:{},goals:{},goalTab:'settings',isEditingItems:false};
 let modalOpen=false;
-let exitArmed=false;
-let exitTimer=null;
 let isAnimating=false;
 
 function buildDefaultLibrary(){const lib={};state.items.forEach(item=>{if(item.type==='muscle'){lib[item.key]=(DEFAULT_LIBRARY[item.key]||[]).map(name=>({id:uid(),name}));}});return lib;}
@@ -566,7 +567,19 @@ function getItemDayCount(k,d){return state.records.filter(r=>r.date===d&&r.muscl
 function getItemRangeCount(k,days){const t=todayDate(),s=addDays(t,-(days-1)),range=new Set();for(let i=0;i<days;i++)range.add(toDateStr(addDays(s,i)));return state.records.filter(r=>r.muscleKey===k&&range.has(r.date)).length;}
 function getRangeStats(days){const t=todayDate(),s=addDays(t,-(days-1)),range=new Set();for(let i=0;i<days;i++)range.add(toDateStr(addDays(s,i)));const totals={};state.items.forEach(m=>totals[m.key]=0);let grand=0;state.records.forEach(r=>{if(range.has(r.date)&&totals[r.muscleKey]!==undefined){totals[r.muscleKey]++;grand++;}});return {totals,grandTotal:grand,startDate:toDateStr(s),endDate:toDateStr(t)};}
 
-function render(){if(state.page==='home')renderHome();else if(state.page==='history')renderHistory();else if(state.page==='goal')renderGoalPage();else renderRecordsPage();updateGlobalNav();}
+function render(){
+  try {
+    if(state.page==='home')renderHome();
+    else if(state.page==='history')renderHistory();
+    else if(state.page==='goal')renderGoalPage();
+    else renderRecordsPage();
+    updateGlobalNav();
+  } catch(e) {
+    console.error(e);
+    $('#app').innerHTML = '<div style="padding:20px;text-align:center;">載入失敗，請重新整理<br>' + e.message + '</div>';
+  }
+}
+
 function updateGlobalNav(){
   const nav=document.getElementById('globalNav');if(!nav)return;
   let cur=null;
@@ -586,8 +599,9 @@ function renderHome(){
     return `<div class="home-bar-row" data-key="${key}"><div class="home-bar-head"><span class="home-bar-name">${itemNameHTML(key,v,target)}</span><span class="home-bar-val">${v}<small>${m.unit}</small></span></div><div class="home-bar-bg"><div class="home-bar ${lvl}" style="width:${pct}%"></div></div></div>`;
   }).join('');
   $('#app').innerHTML=`<div class="home-page"><div class="home-header"><div class="page-header-left">${brandHTML()}<span class="page-subtitle">過去 7 天各項總數</span></div></div><div class="home-chart"><div class="home-chart-inner">${rows||'<div class="empty">目前沒有顯示任何項目，請到「目標與獎牌」開啟。</div>'}<div class="home-date-range">${fmtDateLong(startDate)} — ${fmtDateLong(endDate)}</div></div></div>
-<button class="goal-fab" data-act="go-goal">目標<br>與獎牌</button>
-<button class="goal-fab" data-act="exit-app" style="left:50%;right:auto;transform:translateX(-50%);border-color:rgba(255,93,93,.5);color:#ff5d5d;box-shadow:0 8px 24px rgba(0,0,0,.5), 0 0 14px rgba(255,93,93,.18);">離開<br>APP</button></div>
+  <button class="goal-fab" data-act="go-goal">目標<br>與獎牌</button>
+  <button class="goal-fab exit-btn" data-act="exit-app">離開<br>APP</button>
+  </div>`;
   requestAnimationFrame(()=>{$$('.home-bar').forEach(bar=>{const t=bar.style.width;bar.style.width='0';requestAnimationFrame(()=>{bar.style.width=t;});});});
 }
 
@@ -825,7 +839,13 @@ document.addEventListener('click',e=>{
   const homeRow=e.target.closest('.home-bar-row[data-key]');
   if(homeRow&&state.page==='home'){openItemModal(homeRow.dataset.key);return;}
   const el=e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act;
-  if(act==='exit-app'){ try{window.close();}catch(_){} location.href='about:blank'; return; }
+  
+  if(act==='exit-app'){ 
+    try{window.close();}catch(_){}
+    toast('若無法關閉，請由手機多工鍵滑掉 APP');
+    return; 
+  }
+  
   if(act==='go-records'){state.page='records';state.mode='view';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;render();return;}
   if(act==='go-history'){state.page='history';render();return;}
   if(act==='go-goal'){state.page='goal';state.goalTab='settings';state.isEditingItems=false;render();return;}
@@ -917,25 +937,24 @@ document.addEventListener('keydown',e=>{
 let toastTimer=null;
 function toast(msg){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el);}el.textContent=msg;requestAnimationFrame(()=>el.classList.add('show'));clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
 
-/* ===== 手機返回鍵：按當前頁面的返回邏輯 ===== */
-
+/* ===== 手機返回鍵：只做頁面切換，絕不退出 App ===== */
 window.addEventListener('popstate', () => {
-  // 永遠補回歷史紀錄，防止手機實體返回鍵穿透並關閉 App
+  // 補回歷史紀錄，防止穿透
   try { history.pushState({app:true}, ''); } catch(e) {}
 
-  // 關閉彈窗
+  // 1. 關閉彈窗
   if(modalOpen){
     const ov=document.querySelector('.day-modal-overlay');if(ov)ov.remove();modalOpen=false;
     return;
   }
 
-  // 目標頁編輯模式：完成並返回
+  // 2. 目標頁編輯模式：完成並返回
   if(state.page==='goal'&&state.isEditingItems){
     state.isEditingItems=false;buildGoalContent();
     return;
   }
 
-  // 編輯項目 + 按了鉛筆：保存（等同綠色 ✓）
+  // 3. 編輯項目 + 按了鉛筆：保存
   if(state.page==='add-exercise'&&state.editMode&&state.editingItemId){
     const items=state.library[state.activeMuscle]||[];
     const item=items.find(x=>x.id===state.editingItemId);
@@ -950,39 +969,44 @@ window.addEventListener('popstate', () => {
     return;
   }
 
-  // 編輯模式（未按鉛筆）：退出編輯
+  // 4. 編輯模式（未按鉛筆）：退出編輯
   if(state.page==='add-exercise'&&state.editMode){
     state.editMode=false;state.editingItemId=null;updateOverlay();
     return;
   }
 
-  // 選項目頁 → 回選類別頁
+  // 5. 選項目頁 → 回選類別頁
   if(state.page==='add-exercise'){
     state.page='add-muscle';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     updateOverlay();updateGlobalNav();
     return;
   }
 
-  // 選類別頁 → 回記錄頁
+  // 6. 選類別頁 → 回記錄頁
   if(state.page==='add-muscle'){
     state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     renderRecordsPage();updateGlobalNav();
     return;
   }
 
-  // 其他子頁 → 回主頁
+  // 7. 其他子頁 → 回主頁
   if(state.page!=='home'){
     state.page='home';state.mode='view';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     render();
     return;
   }
   
-  // 在主頁按返回鍵：什麼都不做，絕不退出
+  // 8. 在主頁按返回鍵：什麼都不做，絕不退出
 });
+
 function init(){
   loadData();
   const removed=purgeExpired();
-  try{history.replaceState(null,'');history.pushState({app:true},'');history.pushState({app:true},'');history.pushState({app:true},'');}catch(e){}
+  try{
+    history.replaceState(null,'');
+    history.pushState({app:true},'');
+    history.pushState({app:true},'');
+  }catch(e){}
   render();
   if(removed>0)setTimeout(()=>toast(`已自動清除 ${removed} 筆超過兩週的舊紀錄`),600);
   window.addEventListener('focus',()=>{if(purgeExpired()>0){render();toast('已清除超過兩週的舊紀錄');}});
