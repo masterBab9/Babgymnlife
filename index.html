@@ -962,6 +962,12 @@ window.addEventListener('popstate',()=>{
     return;
   }
   /* 其他子頁面 -> 回主頁 */
+  if(state.page==='add-muscle'){
+    state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
+    renderRecordsPage();updateGlobalNav();
+    try{history.pushState({app:true},'');}catch(_){}
+    return;
+  }
   if(state.page!=='home'){
     state.page='home';state.mode='view';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     render();
