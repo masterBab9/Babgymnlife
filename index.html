@@ -585,7 +585,9 @@ function renderHome(){
     const v=totals[key]||0,target=state.goals[key]||1,lvl=barLevel(v,target),pct=barWidth(v,target);
     return `<div class="home-bar-row" data-key="${key}"><div class="home-bar-head"><span class="home-bar-name">${itemNameHTML(key,v,target)}</span><span class="home-bar-val">${v}<small>${m.unit}</small></span></div><div class="home-bar-bg"><div class="home-bar ${lvl}" style="width:${pct}%"></div></div></div>`;
   }).join('');
-  $('#app').innerHTML=`<div class="home-page"><div class="home-header"><div class="page-header-left">${brandHTML()}<span class="page-subtitle">過去 7 天各項總數</span></div></div><div class="home-chart"><div class="home-chart-inner">${rows||'<div class="empty">目前沒有顯示任何項目，請到「目標與獎牌」開啟。</div>'}<div class="home-date-range">${fmtDateLong(startDate)} — ${fmtDateLong(endDate)}</div></div></div><button class="goal-fab" data-act="go-goal">目標<br>與獎牌</button></div>`;
+  $('#app').innerHTML=`<div class="home-page"><div class="home-header"><div class="page-header-left">${brandHTML()}<span class="page-subtitle">過去 7 天各項總數</span></div></div><div class="home-chart"><div class="home-chart-inner">${rows||'<div class="empty">目前沒有顯示任何項目，請到「目標與獎牌」開啟。</div>'}<div class="home-date-range">${fmtDateLong(startDate)} — ${fmtDateLong(endDate)}</div></div></div>
+<button class="goal-fab" data-act="go-goal">目標<br>與獎牌</button>
+<button class="goal-fab" data-act="exit-app" style="left:50%;right:auto;transform:translateX(-50%);border-color:rgba(255,93,93,.5);color:#ff5d5d;box-shadow:0 8px 24px rgba(0,0,0,.5), 0 0 14px rgba(255,93,93,.18);">離開<br>APP</button></div>
   requestAnimationFrame(()=>{$$('.home-bar').forEach(bar=>{const t=bar.style.width;bar.style.width='0';requestAnimationFrame(()=>{bar.style.width=t;});});});
 }
 
@@ -823,7 +825,7 @@ document.addEventListener('click',e=>{
   const homeRow=e.target.closest('.home-bar-row[data-key]');
   if(homeRow&&state.page==='home'){openItemModal(homeRow.dataset.key);return;}
   const el=e.target.closest('[data-act]');if(!el)return;const act=el.dataset.act;
-
+  if(act==='exit-app'){ try{window.close();}catch(_){} location.href='about:blank'; return; }
   if(act==='go-records'){state.page='records';state.mode='view';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;render();return;}
   if(act==='go-history'){state.page='history';render();return;}
   if(act==='go-goal'){state.page='goal';state.goalTab='settings';state.isEditingItems=false;render();return;}
@@ -916,104 +918,66 @@ let toastTimer=null;
 function toast(msg){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el);}el.textContent=msg;requestAnimationFrame(()=>el.classList.add('show'));clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
 
 /* ===== 手機返回鍵：按當前頁面的返回邏輯 ===== */
+
 window.addEventListener('popstate', () => {
-  // 1. 防呆機制：只要不是在首頁，或者有彈窗、編輯模式，就立刻補回歷史紀錄，防止連續按穿透退出 APP
-  if(state.page !== 'home' || modalOpen || state.editMode || state.isEditingItems) {
-    try { history.pushState({app:true}, ''); } catch(e) {}
-  }
+  // 永遠補回歷史紀錄，防止手機實體返回鍵穿透並關閉 App
+  try { history.pushState({app:true}, ''); } catch(e) {}
 
-  // 2. 關閉彈窗
+  // 關閉彈窗
   if(modalOpen){
-    const ov = document.querySelector('.day-modal-overlay');
-    if(ov) ov.remove();
-    modalOpen = false;
+    const ov=document.querySelector('.day-modal-overlay');if(ov)ov.remove();modalOpen=false;
     return;
   }
 
-  // 3. 目標頁編輯模式
-  if(state.page === 'goal' && state.isEditingItems){
-    state.isEditingItems = false;
-    buildGoalContent();
+  // 目標頁編輯模式：完成並返回
+  if(state.page==='goal'&&state.isEditingItems){
+    state.isEditingItems=false;buildGoalContent();
     return;
   }
 
-  // 4. 編輯項目時按返回 -> 自動儲存並退出
-  if(state.page === 'add-exercise' && state.editMode && state.editingItemId){
-    const items = state.library[state.activeMuscle] || [];
-    const item = items.find(x => x.id === state.editingItemId);
-    const inp = $('#editInput');
-    if(item && inp){
-      const name = inp.value.trim();
-      if(!name){ toast('名稱不能為空'); inp.focus(); return; }
-      item.name = name;
-      saveData();
-      state.editingItemId = null;
-      updateOverlay();
-      toast('已更新項目');
-    } else {
-      state.editingItemId = null;
-      updateOverlay();
+  // 編輯項目 + 按了鉛筆：保存（等同綠色 ✓）
+  if(state.page==='add-exercise'&&state.editMode&&state.editingItemId){
+    const items=state.library[state.activeMuscle]||[];
+    const item=items.find(x=>x.id===state.editingItemId);
+    const inp=$('#editInput');
+    if(item&&inp){
+      const name=inp.value.trim();
+      if(!name){toast('名稱不能為空');inp.focus();return;}
+      item.name=name;saveData();state.editingItemId=null;updateOverlay();toast('已更新項目');
+    }else{
+      state.editingItemId=null;updateOverlay();
     }
     return;
   }
 
-  // 5. 編輯模式（未按鉛筆）退出編輯
-  if(state.page === 'add-exercise' && state.editMode){
-    state.editMode = false;
-    state.editingItemId = null;
-    updateOverlay();
+  // 編輯模式（未按鉛筆）：退出編輯
+  if(state.page==='add-exercise'&&state.editMode){
+    state.editMode=false;state.editingItemId=null;updateOverlay();
     return;
   }
 
-  // 6. 頁面層級返回：選項目頁 -> 回選類別頁
-  if(state.page === 'add-exercise'){
-    state.page = 'add-muscle';
-    state.activeMuscle = null;
-    state.editMode = false;
-    state.editingItemId = null;
-    updateOverlay();
-    updateGlobalNav();
+  // 選項目頁 → 回選類別頁
+  if(state.page==='add-exercise'){
+    state.page='add-muscle';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
+    updateOverlay();updateGlobalNav();
     return;
   }
 
-  // 7. 頁面層級返回：選類別頁 -> 回記錄頁
-  if(state.page === 'add-muscle'){
-    state.page = 'records';
-    state.activeMuscle = null;
-    state.editMode = false;
-    state.editingItemId = null;
-    renderRecordsPage();
-    updateGlobalNav();
+  // 選類別頁 → 回記錄頁
+  if(state.page==='add-muscle'){
+    state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
+    renderRecordsPage();updateGlobalNav();
     return;
   }
 
-  // 8. 其他子頁 -> 回主頁
-  if(state.page !== 'home'){
-    state.page = 'home';
-    state.mode = 'view';
-    state.activeMuscle = null;
-    state.editMode = false;
-    state.editingItemId = null;
+  // 其他子頁 → 回主頁
+  if(state.page!=='home'){
+    state.page='home';state.mode='view';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     render();
     return;
   }
-
-  // 9. 如果已經在首頁，處理「按兩下返回退出」
-  if(state.page === 'home'){
-    if(exitArmed){
-      // 第二次按返回，允許退出
-      exitArmed = false;
-      clearTimeout(exitTimer);
-      try { window.close(); } catch(_) {}
-    } else {
-      // 第一次按返回，提示並補回一層紀錄，防止穿透
-      exitArmed = true;
-      toast('再按一次返回鍵離開 APP');
-      try { history.pushState({app:true}, ''); } catch(e) {}
-      clearTimeout(exitTimer);
-      exitTimer = setTimeout(() => { exitArmed = false; }, 2000);
-    }
-  }
+  
+  // 在主頁按返回鍵：什麼都不做，絕不退出
 });
 function init(){
   loadData();
