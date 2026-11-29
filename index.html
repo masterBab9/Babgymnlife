@@ -917,16 +917,30 @@ function toast(msg){let el=document.querySelector('.toast');if(!el){el=document.
 
 /* ===== 手機返回鍵：按當前頁面的返回邏輯 ===== */
 window.addEventListener('popstate',()=>{
+  /* 主頁第二次返回：允許瀏覽器退出 */
+  if(state.page==='home' && exitArmed){
+    exitArmed=false;
+    clearTimeout(exitTimer);
+    try{window.close();}catch(_){}
+    return;
+  }
+
+  /* 其他情況：先恢復歷史棧深度，防止子頁面意外退出 */
+  try{history.pushState({app:true},'');}catch(_){}
+
+  /* 彈窗關閉 */
   if(modalOpen){
     const ov=document.querySelector('.day-modal-overlay');if(ov)ov.remove();modalOpen=false;
-    try{history.pushState({app:true},'');}catch(_){}
     return;
   }
+
+  /* 目標頁編輯模式：完成並返回 */
   if(state.page==='goal'&&state.isEditingItems){
     state.isEditingItems=false;buildGoalContent();
-    try{history.pushState({app:true},'');}catch(_){}
     return;
   }
+
+  /* 編輯項目 + 按了鉛筆：保存（等同綠色 ✓） */
   if(state.page==='add-exercise'&&state.editMode&&state.editingItemId){
     const items=state.library[state.activeMuscle]||[];
     const item=items.find(x=>x.id===state.editingItemId);
@@ -938,41 +952,43 @@ window.addEventListener('popstate',()=>{
     }else{
       state.editingItemId=null;updateOverlay();
     }
-    try{history.pushState({app:true},'');}catch(_){}
     return;
   }
+
+  /* 編輯模式（未按鉛筆）：退出編輯 */
   if(state.page==='add-exercise'&&state.editMode){
     state.editMode=false;state.editingItemId=null;updateOverlay();
-    try{history.pushState({app:true},'');}catch(_){}
     return;
   }
+
+  /* 選項目頁 → 回選類別頁 */
   if(state.page==='add-exercise'){
     state.page='add-muscle';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     updateOverlay();updateGlobalNav();
-    try{history.pushState({app:true},'');}catch(_){}
     return;
   }
+
+  /* 選類別頁 → 回記錄頁 */
   if(state.page==='add-muscle'){
     state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     renderRecordsPage();updateGlobalNav();
-    try{history.pushState({app:true},'');}catch(_){}
     return;
   }
+
+  /* 其他子頁 → 回主頁 */
   if(state.page!=='home'){
     state.page='home';state.mode='view';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     render();
-    try{history.pushState({app:true},'');}catch(_){}
     return;
   }
-  /* 主頁：兩秒內按第二次才真正離開 APP */
-  if(exitArmed){
-    return;
+
+  /* 主頁第一次返回：提示 */
+  if(!exitArmed){
+    exitArmed=true;
+    toast('再按一次返回鍵離開 APP');
+    clearTimeout(exitTimer);
+    exitTimer=setTimeout(()=>{exitArmed=false;},2000);
   }
-  exitArmed=true;
-  toast('再按一次返回鍵離開 APP');
-  try{history.pushState({app:true},'');}catch(_){}
-  clearTimeout(exitTimer);
-  exitTimer=setTimeout(()=>{exitArmed=false;},2000);
 });
 function init(){
   loadData();
