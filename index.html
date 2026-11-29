@@ -916,84 +916,109 @@ let toastTimer=null;
 function toast(msg){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el);}el.textContent=msg;requestAnimationFrame(()=>el.classList.add('show'));clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
 
 /* ===== 手機返回鍵：按當前頁面的返回邏輯 ===== */
-window.addEventListener('popstate',()=>{
-  /* 主頁第二次返回：允許瀏覽器退出 */
-  if(state.page==='home' && exitArmed){
-    exitArmed=false;
-    clearTimeout(exitTimer);
-    try{window.close();}catch(_){}
-    return;
+window.addEventListener('popstate', () => {
+  // 1. 防呆機制：只要不是在首頁，或者有彈窗、編輯模式，就立刻補回歷史紀錄，防止連續按穿透退出 APP
+  if(state.page !== 'home' || modalOpen || state.editMode || state.isEditingItems) {
+    try { history.pushState({app:true}, ''); } catch(e) {}
   }
 
-  /* 其他情況：先恢復歷史棧深度，防止子頁面意外退出 */
-  try{history.pushState({app:true},'');}catch(_){}
-
-  /* 彈窗關閉 */
+  // 2. 關閉彈窗
   if(modalOpen){
-    const ov=document.querySelector('.day-modal-overlay');if(ov)ov.remove();modalOpen=false;
+    const ov = document.querySelector('.day-modal-overlay');
+    if(ov) ov.remove();
+    modalOpen = false;
     return;
   }
 
-  /* 目標頁編輯模式：完成並返回 */
-  if(state.page==='goal'&&state.isEditingItems){
-    state.isEditingItems=false;buildGoalContent();
+  // 3. 目標頁編輯模式
+  if(state.page === 'goal' && state.isEditingItems){
+    state.isEditingItems = false;
+    buildGoalContent();
     return;
   }
 
-  /* 編輯項目 + 按了鉛筆：保存（等同綠色 ✓） */
-  if(state.page==='add-exercise'&&state.editMode&&state.editingItemId){
-    const items=state.library[state.activeMuscle]||[];
-    const item=items.find(x=>x.id===state.editingItemId);
-    const inp=$('#editInput');
-    if(item&&inp){
-      const name=inp.value.trim();
-      if(!name){toast('名稱不能為空');inp.focus();return;}
-      item.name=name;saveData();state.editingItemId=null;updateOverlay();toast('已更新項目');
-    }else{
-      state.editingItemId=null;updateOverlay();
+  // 4. 編輯項目時按返回 -> 自動儲存並退出
+  if(state.page === 'add-exercise' && state.editMode && state.editingItemId){
+    const items = state.library[state.activeMuscle] || [];
+    const item = items.find(x => x.id === state.editingItemId);
+    const inp = $('#editInput');
+    if(item && inp){
+      const name = inp.value.trim();
+      if(!name){ toast('名稱不能為空'); inp.focus(); return; }
+      item.name = name;
+      saveData();
+      state.editingItemId = null;
+      updateOverlay();
+      toast('已更新項目');
+    } else {
+      state.editingItemId = null;
+      updateOverlay();
     }
     return;
   }
 
-  /* 編輯模式（未按鉛筆）：退出編輯 */
-  if(state.page==='add-exercise'&&state.editMode){
-    state.editMode=false;state.editingItemId=null;updateOverlay();
+  // 5. 編輯模式（未按鉛筆）退出編輯
+  if(state.page === 'add-exercise' && state.editMode){
+    state.editMode = false;
+    state.editingItemId = null;
+    updateOverlay();
     return;
   }
 
-  /* 選項目頁 → 回選類別頁 */
-  if(state.page==='add-exercise'){
-    state.page='add-muscle';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
-    updateOverlay();updateGlobalNav();
+  // 6. 頁面層級返回：選項目頁 -> 回選類別頁
+  if(state.page === 'add-exercise'){
+    state.page = 'add-muscle';
+    state.activeMuscle = null;
+    state.editMode = false;
+    state.editingItemId = null;
+    updateOverlay();
+    updateGlobalNav();
     return;
   }
 
-  /* 選類別頁 → 回記錄頁 */
-  if(state.page==='add-muscle'){
-    state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
-    renderRecordsPage();updateGlobalNav();
+  // 7. 頁面層級返回：選類別頁 -> 回記錄頁
+  if(state.page === 'add-muscle'){
+    state.page = 'records';
+    state.activeMuscle = null;
+    state.editMode = false;
+    state.editingItemId = null;
+    renderRecordsPage();
+    updateGlobalNav();
     return;
   }
 
-  /* 其他子頁 → 回主頁 */
-  if(state.page!=='home'){
-    state.page='home';state.mode='view';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
+  // 8. 其他子頁 -> 回主頁
+  if(state.page !== 'home'){
+    state.page = 'home';
+    state.mode = 'view';
+    state.activeMuscle = null;
+    state.editMode = false;
+    state.editingItemId = null;
     render();
     return;
   }
 
-  /* 主頁第一次返回：提示 */
-  if(!exitArmed){
-    exitArmed=true;
-    toast('再按一次返回鍵離開 APP');
-    clearTimeout(exitTimer);
-    exitTimer=setTimeout(()=>{exitArmed=false;},2000);
+  // 9. 如果已經在首頁，處理「按兩下返回退出」
+  if(state.page === 'home'){
+    if(exitArmed){
+      // 第二次按返回，允許退出
+      exitArmed = false;
+      clearTimeout(exitTimer);
+      try { window.close(); } catch(_) {}
+    } else {
+      // 第一次按返回，提示並補回一層紀錄，防止穿透
+      exitArmed = true;
+      toast('再按一次返回鍵離開 APP');
+      try { history.pushState({app:true}, ''); } catch(e) {}
+      clearTimeout(exitTimer);
+      exitTimer = setTimeout(() => { exitArmed = false; }, 2000);
+    }
   }
 });
 function init(){
   loadData();
   const removed=purgeExpired();
-  try{history.replaceState(null,'');history.pushState({app:true},'');}catch(e){}
+  try{history.replaceState(null,'');history.pushState({app:true},'');history.pushState({app:true},'');history.pushState({app:true},'');}catch(e){}
   render();
   if(removed>0)setTimeout(()=>toast(`已自動清除 ${removed} 筆超過兩週的舊紀錄`),600);
   window.addEventListener('focus',()=>{if(purgeExpired()>0){render();toast('已清除超過兩週的舊紀錄');}});
