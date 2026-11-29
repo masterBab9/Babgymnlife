@@ -521,6 +521,8 @@ function brandHTML(){
 
 const state={page:'home',mode:'view',centerDate:daysAgoStr(1),activeMuscle:null,records:[],library:{},editMode:false,editingItemId:null,historyRange:7,items:[],homeOrder:[],homeVisible:{},goals:{},goalTab:'settings',isEditingItems:false};
 let modalOpen=false;
+let exitArmed=false;
+let exitTimer=null;
 let isAnimating=false;
 
 function buildDefaultLibrary(){const lib={};state.items.forEach(item=>{if(item.type==='muscle'){lib[item.key]=(DEFAULT_LIBRARY[item.key]||[]).map(name=>({id:uid(),name}));}});return lib;}
@@ -920,13 +922,11 @@ window.addEventListener('popstate',()=>{
     try{history.pushState({app:true},'');}catch(_){}
     return;
   }
-  /* 目標頁編輯模式 -> 完成並返回 */
   if(state.page==='goal'&&state.isEditingItems){
     state.isEditingItems=false;buildGoalContent();
     try{history.pushState({app:true},'');}catch(_){}
     return;
   }
-  /* 編輯肌群項目 + 按了鉛筆 -> 等同按綠色 ✓ 保存 */
   if(state.page==='add-exercise'&&state.editMode&&state.editingItemId){
     const items=state.library[state.activeMuscle]||[];
     const item=items.find(x=>x.id===state.editingItemId);
@@ -941,27 +941,17 @@ window.addEventListener('popstate',()=>{
     try{history.pushState({app:true},'');}catch(_){}
     return;
   }
-  /* 編輯肌群項目 -> 完成 */
   if(state.page==='add-exercise'&&state.editMode){
     state.editMode=false;state.editingItemId=null;updateOverlay();
     try{history.pushState({app:true},'');}catch(_){}
     return;
   }
-  /* 選項目頁 -> 回選類別頁 */
   if(state.page==='add-exercise'){
     state.page='add-muscle';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     updateOverlay();updateGlobalNav();
     try{history.pushState({app:true},'');}catch(_){}
     return;
   }
-  /* 選類別頁 -> 回記錄頁 */
-  if(state.page==='add-muscle'){
-    state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
-    renderRecordsPage();updateGlobalNav();
-    try{history.pushState({app:true},'');}catch(_){}
-    return;
-  }
-  /* 其他子頁面 -> 回主頁 */
   if(state.page==='add-muscle'){
     state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
     renderRecordsPage();updateGlobalNav();
@@ -974,9 +964,16 @@ window.addEventListener('popstate',()=>{
     try{history.pushState({app:true},'');}catch(_){}
     return;
   }
-  /* 主頁：直接離開 APP */
+  /* 主頁：兩秒內按第二次才真正離開 APP */
+  if(exitArmed){
+    return;
+  }
+  exitArmed=true;
+  toast('再按一次返回鍵離開 APP');
+  try{history.pushState({app:true},'');}catch(_){}
+  clearTimeout(exitTimer);
+  exitTimer=setTimeout(()=>{exitArmed=false;},2000);
 });
-
 function init(){
   loadData();
   const removed=purgeExpired();
