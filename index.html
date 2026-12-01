@@ -357,6 +357,9 @@
   .day-modal-ex{font-size:13px;padding:5px 0;color:var(--text);border-bottom:1px dashed rgba(255,255,255,.06);}
   .day-modal-ex:last-child{border-bottom:none;}
 
+  .goal-wrap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .fx-name{font-size:9px;background:rgba(255,215,0,.15);color:#ffd700;padding:1px 6px;border-radius:4px;border:1px solid rgba(255,215,0,.3);font-weight:500;letter-spacing:0;white-space:nowrap;}
+
   /* ===== 達標名稱特效 1-30 ===== */
   .goal-name{display:inline-block;white-space:nowrap;font-weight:700;}
   .goal-name .char{display:inline-block;will-change:transform,filter,color;}
@@ -516,7 +519,17 @@ const itemName=k=>{const m=getItem(k);return m?m.name:k;};
 const itemColor=k=>{const m=getItem(k);return m?m.color:'#8a94a6';};
 const itemUnit=k=>{const m=getItem(k);return m?m.unit:'';};
 const muscleShort=k=>{const m=getItem(k);return m&&m.name?m.name.slice(0,1):'·';};
-const itemNameHTML=(k,v,g)=>{const m=getItem(k);if(!m)return esc(k);if(g>0&&v>=g){return renderGoalName(m.name+' ❤️',Math.floor(Math.random()*GOAL_FX_COUNT)+1);}return esc(m.name);};
+const itemNameHTML=(k,v,g)=>{
+  const m=getItem(k);
+  if(!m)return esc(k);
+  if(g>0&&v>=g){
+    // 用「今天日期 + 項目 Key」作為種子，確保同一天同一個項目特效永遠一樣
+    const fx = pickEffectIndex(toDateStr(todayDate()) + '|' + k, GOAL_FX_COUNT) + 1;
+    const fxName = EFFECT_NAMES[fx-1];
+    return `<span class="goal-wrap">${renderGoalName(m.name+' ❤️',fx)}<span class="fx-name">${fxName}</span></span>`;
+  }
+  return esc(m.name);
+};
 function brandHTML(){
   let stars='';
   for(let i=0;i<5;i++){
@@ -816,7 +829,12 @@ function buildEditItemsView(){
 function buildMedalsView(){
   const targetCounts={};state.items.forEach(m=>{targetCounts[m.key]=countGoalReachedDays(m.key,state.goals[m.key]||1);});
   const earned=[],locked=[];const effectEarned={};
-  state.items.forEach(m=>{if(targetCounts[m.key]>0){effectEarned[Math.floor(Math.random()*GOAL_FX_COUNT)+1]=true;}});
+   state.items.forEach(m=>{
+    if(targetCounts[m.key]>0){
+      const fx = pickEffectIndex(toDateStr(todayDate()) + '|' + m.key, GOAL_FX_COUNT) + 1;
+      effectEarned[fx]=true;
+    }
+  });
   for(let fx=1;fx<=GOAL_FX_COUNT;fx++){const name=EFFECT_NAMES[fx-1];if(effectEarned[fx])earned.push({kind:'effect',name,current:1,target:1,meta:'特效成就'});else locked.push({kind:'effect',name,current:0,target:1,meta:'特效成就'});}
   state.items.forEach(m=>{const cnt=targetCounts[m.key]||0;MEDAL_MILESTONES.forEach(ms=>{const label=`${m.name}達標 ${ms} 次`;if(cnt>=ms)earned.push({kind:'milestone',name:label,current:cnt,target:ms,meta:`${m.name}已達標 ${cnt} 次`});else locked.push({kind:'milestone',name:label,current:cnt,target:ms,meta:`${m.name}進度 ${cnt} / ${ms} 次`});});});
   locked.sort((a,b)=>(b.current/b.target)-(a.current/a.target));
