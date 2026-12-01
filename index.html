@@ -336,11 +336,11 @@
   }
   .day-modal-overlay{
     position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);
-    display:flex;justify-content:center;align-items:flex-start;padding-top:30vh;animation:fadeIn .18s ease;
+    display:flex;justify-content:center;align-items:flex-start;padding-top:20vh;animation:fadeIn .18s ease;
   }
   @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
   .day-modal{
-    width:86%;max-width:420px;max-height:40vh;
+    width:86%;max-width:420px;max-height:60vh;
     background:var(--surface);border:1px solid var(--border);border-radius:18px;
     display:flex;flex-direction:column;overflow:hidden;
     box-shadow:0 24px 60px rgba(0,0,0,.6);animation:popIn .22s cubic-bezier(.22,1,.36,1);
@@ -356,6 +356,7 @@
   .day-modal-date{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;letter-spacing:.02em;}
   .day-modal-ex{font-size:13px;padding:5px 0;color:var(--text);border-bottom:1px dashed rgba(255,255,255,.06);}
   .day-modal-ex:last-child{border-bottom:none;}
+  .day-modal-footer{padding:12px 16px;border-top:1px solid var(--border);}
 
   .goal-wrap{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}
   .fx-name{font-size:9px;background:rgba(255,215,0,.15);color:#ffd700;padding:1px 6px;border-radius:4px;border:1px solid rgba(255,215,0,.3);font-weight:500;letter-spacing:0;white-space:nowrap;}
@@ -628,18 +629,46 @@ function renderHome(){
 
 function openItemModal(key){
   if(modalOpen)return;
-  const days=[daysAgoStr(0),daysAgoStr(1),daysAgoStr(2)];
+  const days=[]; // 產生近 7 天
+  for (let i = 0; i < 7; i++) {
+    days.push(daysAgoStr(i));
+  }
   const body=days.map(d=>{
     const recs=state.records.filter(r=>r.date===d&&r.muscleKey===key),map=new Map();
     recs.forEach(r=>map.set(r.exerciseName,(map.get(r.exerciseName)||0)+1));
     const lines=[...map.entries()].map(([n,c])=>`<div class="day-modal-ex">${esc(n)} x${c}</div>`).join('');
     return `<div class="day-modal-day"><div class="day-modal-date">${d}</div>${lines||'<div class="day-modal-ex" style="color:var(--muted)">沒有記錄</div>'}</div>`;
   }).join('');
+  
   const ov=document.createElement('div');
   ov.className='day-modal-overlay';
-  ov.innerHTML=`<div class="day-modal"><div class="day-modal-header"><span class="day-modal-title">${esc(itemName(key))} · 近三天</span><button class="day-modal-close">✕</button></div><div class="day-modal-body">${body}</div></div>`;
-  document.body.appendChild(ov);modalOpen=true;
-  ov.addEventListener('click',e=>{if(e.target===ov||e.target.closest('.day-modal-close'))closeItemModal();});
+  ov.innerHTML=`
+    <div class="day-modal">
+      <div class="day-modal-header">
+        <span class="day-modal-title">${esc(itemName(key))} · 近七天</span>
+        <button class="day-modal-close">✕</button>
+      </div>
+      <div class="day-modal-body">${body}</div>
+      <div class="day-modal-footer">
+        <button class="done-btn" style="width: 100%; border-radius: 12px; padding: 12px;" id="modalAddBtn">輸入運動紀錄</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  modalOpen=true;
+  
+  ov.addEventListener('click',e=>{
+    if(e.target===ov||e.target.closest('.day-modal-close')) {
+      closeItemModal();
+    }
+    if(e.target.id==='modalAddBtn') {
+      closeItemModal();
+      state.page = 'add-muscle';
+      state.activeMuscle = null;
+      state.editMode = false;
+      state.editingItemId = null;
+      render();
+    }
+  });
 }
 function closeItemModal(){if(!modalOpen)return;const ov=document.querySelector('.day-modal-overlay');if(ov)ov.remove();modalOpen=false;}
 
@@ -827,15 +856,30 @@ function buildEditItemsView(){
   return `<div class="setting-section-title">編輯首頁項目</div><p class="setting-section-desc">可修改名稱、顏色、單位，修改後自動儲存。新項目預設為「肌肉」，單位為「組」。</p><div class="edit-list">${rows}</div><button class="add-item-btn" data-act="add-custom-item">+ 新增項目</button><button class="done-btn" data-act="exit-edit-items" style="margin-top:20px;width:100%;padding:14px;font-size:15px">✓ 完成並返回</button>`;
 }
 function buildMedalsView(){
-  const targetCounts={};state.items.forEach(m=>{targetCounts[m.key]=countGoalReachedDays(m.key,state.goals[m.key]||1);});
+  const { totals } = getRangeStats(SUMMARY_DAYS);
+  const targetCounts={};
+  state.items.forEach(m=>{targetCounts[m.key]=countGoalReachedDays(m.key,state.goals[m.key]||1);});
+  
   const earned=[],locked=[];const effectEarned={};
+  
   state.items.forEach(m=>{
-    if(targetCounts[m.key]>0){
+    const v = totals[m.key] || 0;
+    const goal = state.goals[m.key] || 1;
+    // 解鎖條件：單日達標 或 過去7天總和達標
+    if (targetCounts[m.key] > 0 || (goal > 0 && v >= goal)) {
       const fx = pickEffectIndex(toDateStr(todayDate()) + '|' + m.key, GOAL_FX_COUNT) + 1;
       effectEarned[fx]=true;
     }
   });
-  for(let fx=1;fx<=GOAL_FX_COUNT;fx++){const name=EFFECT_NAMES[fx-1];if(effectEarned[fx])earned.push({kind:'effect',name,current:1,target:1,meta:'特效成就'});else locked.push({kind:'effect',name,current:0,target:1,meta:'特效成就'});}
+  
+  for(let fx=1;fx<=GOAL_FX_COUNT;fx++){
+    const name=EFFECT_NAMES[fx-1];
+    if(effectEarned[fx]){
+      earned.push({kind:'effect',name,current:1,target:1,meta:'特效成就'});
+    }else{
+      locked.push({kind:'effect',name,current:0,target:1,meta:'特效成就'});
+    }
+  }
   state.items.forEach(m=>{const cnt=targetCounts[m.key]||0;MEDAL_MILESTONES.forEach(ms=>{const label=`${m.name}達標 ${ms} 次`;if(cnt>=ms)earned.push({kind:'milestone',name:label,current:cnt,target:ms,meta:`${m.name}已達標 ${cnt} 次`});else locked.push({kind:'milestone',name:label,current:cnt,target:ms,meta:`${m.name}進度 ${cnt} / ${ms} 次`});});});
   locked.sort((a,b)=>(b.current/b.target)-(a.current/a.target));
   const earnedHTML=earned.map(item=>{const icon=item.kind==='effect'?'✦':'★';const meta=item.kind==='effect'?'已解鎖特效':`已達成 ${item.current} 次`;return `<div class="medal-card earned"><div class="medal-head"><div class="medal-icon">${icon}</div><div class="medal-name">${esc(item.name)}</div></div><div class="medal-meta">${meta}</div><div class="medal-progress-bg"><div class="medal-progress" style="width:100%"></div></div><div class="medal-progress-text">${item.current} / ${item.target}</div></div>`;}).join('');
