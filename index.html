@@ -484,6 +484,14 @@ const EFFECT_NAMES=[
   '呼吸縮放','斜向滑入','霓虹閃爍','果凍彈性','閃電抖動',
   '雙向搖擺','脈衝光環','賽車震動','幽靈漂浮','彩虹爆炸'
 ];
+const EFFECT_EMOJIS = [
+  '🌈', '🔥', '🌸', '❄️', '👑',
+  '💡', '🌋', '⚡', '✨', '☄️',
+  '💫', '🌀', '⌨️', '💓', '💃',
+  '🌊', '🔮', '🏀', '💥', '🌪️',
+  '🫁', '↗️', '🚥', '🍮', '⚡',
+  '↔️', '💍', '🏎️', '👻', '🎆'
+];
 const MEDAL_MILESTONES=[10,50,100,200,500,1000];
 const DEFAULT_LIBRARY={
   chest:['Bench Press','Incline Bench Press','Decline Bench Press','Dumbbell Fly','Cable Crossover','Push Up','Dips','Incline Dumbbell Press','Pec Deck','Machine Chest Press'],
@@ -510,7 +518,6 @@ const fmtDateLong=ds=>{const d=parseDate(ds),dow=['日','一','二','三','四',
 const barLevel=(v,t)=>{if(t<=0)return'red';if(v>=t)return'gold';if(v>=t*0.75)return'green';if(v>=t*0.25)return'orange';return'red';};
 const barWidth=(v,t)=>t<=0?0:Math.min(v/t,1)*100;
 const stackDensity=n=>n<=8?'density-1':n<=15?'density-2':n<=25?'density-3':n<=35?'density-4':'density-5';
-const pickEffectIndex=(seed,count)=>{let h=0;for(let i=0;i<seed.length;i++)h=(h*31+seed.charCodeAt(i))|0;return Math.abs(h)%count;};
 const splitGraphemes=str=>{if(typeof Intl!=='undefined'&&Intl.Segmenter){try{const seg=new Intl.Segmenter('zh',{granularity:'grapheme'});return [...seg.segment(str)].map(s=>s.segment);}catch(_){}}return [...str];};
 const renderGoalName=(text,fxIdx)=>{let html=`<span class="goal-name goal-fx-${fxIdx}">`;splitGraphemes(text).forEach((ch,i)=>{const isSpace=ch===' ';html+=`<span class="${isSpace?'char space':'char'}" style="--index:${i}">${isSpace?'&nbsp;':esc(ch)}</span>`;});return html+'</span>';};
 
@@ -523,10 +530,17 @@ const muscleShort=k=>{const m=getItem(k);return m&&m.name?m.name.slice(0,1):'·'
 const itemNameHTML=(k,v,g)=>{
   const m=getItem(k);
   if(!m)return esc(k);
-  if(g>0&&v>=g){
-    const fx = pickEffectIndex(toDateStr(todayDate()) + '|' + k, GOAL_FX_COUNT) + 1;
-    const fxName = EFFECT_NAMES[fx-1];
-    return `<span class="goal-wrap">${renderGoalName(m.name+' ❤️',fx)}<span class="fx-name">${fxName}</span></span>`;
+  const todayStr = toDateStr(todayDate());
+  
+  // 找今天该项目的记录
+  const medal = state.unlockedMedals.find(um => um.date === todayStr && um.itemKey === k);
+  
+  // 如果今天达标了，且有对应的特效记录
+  if (g > 0 && v >= g && medal) {
+    const fx = medal.fx;
+    const fxName = EFFECT_NAMES[fx - 1];
+    const emoji = EFFECT_EMOJIS[fx - 1];
+    return `<span class="goal-wrap">${renderGoalName(m.name + ' ' + emoji, fx)}<span class="fx-name">${fxName}</span></span>`;
   }
   return esc(m.name);
 };
@@ -544,7 +558,11 @@ function brandHTML(){
   return `<h1 class="brand-h1"><span class="brand-wrap"><span class="brand-gold">Ba b gym n life</span>${stars}</span></h1>`;
 }
 
-const state={page:'home',mode:'view',centerDate:daysAgoStr(1),activeMuscle:null,records:[],library:{},editMode:false,editingItemId:null,historyRange:7,items:[],homeOrder:[],homeVisible:{},goals:{},goalTab:'medals',isEditingItems:false};
+const state={
+  page:'home',mode:'view',centerDate:daysAgoStr(1),activeMuscle:null,records:[],library:{},editMode:false,editingItemId:null,historyRange:7,items:[],homeOrder:[],homeVisible:{},goals:{},goalTab:'medals',isEditingItems:false,
+  unlockedMedals: [], // { date, itemKey, fx }
+  effectPool: [] // [1, 2, ..., 30]
+};
 let modalOpen=false;
 let isAnimating=false;
 
@@ -563,24 +581,50 @@ function loadData(){
   try{
     const raw=localStorage.getItem(STORAGE_KEY),p=raw?JSON.parse(raw):null;
     if(p&&p.version==='v15'){
-      state.records=p.records||[];state.items=p.items||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-      state.library=p.library||{};state.homeOrder=p.homeOrder||[];state.homeVisible=p.homeVisible||{};state.goals=p.goals||{};
+      state.records=p.records||[];
+      state.items=p.items||JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      state.library=p.library||{};
+      state.homeOrder=p.homeOrder||[];
+      state.homeVisible=p.homeVisible||{};
+      state.goals=p.goals||{};
+      state.unlockedMedals=p.unlockedMedals||[];
+      state.effectPool=p.effectPool||Array.from({length:30},(_,i)=>i+1);
     }else{
       state.records=p&&Array.isArray(p.records)?p.records:(p&&Array.isArray(p.workouts)?migrateOldWorkouts(p.workouts):[]);
       state.items=JSON.parse(JSON.stringify(DEFAULT_ITEMS));
       state.library=(p&&p.library)?p.library:buildDefaultLibrary();
-      state.homeOrder=DEFAULT_ORDER.slice();state.homeVisible={...DEFAULT_VISIBLE};state.goals={...DEFAULT_GOAL_PER_ITEM};
+      state.homeOrder=DEFAULT_ORDER.slice();
+      state.homeVisible={...DEFAULT_VISIBLE};
+      state.goals={...DEFAULT_GOAL_PER_ITEM};
+      state.unlockedMedals=[];
+      state.effectPool=Array.from({length:30},(_,i)=>i+1);
       state.items.forEach(it=>{if(!state.library[it.key])state.library[it.key]=[];});
       saveData();
     }
     state.items.forEach(it=>{if(!Array.isArray(state.library[it.key]))state.library[it.key]=[];});
-    migrateLegsLibrary();ensureHomeSettings();
+    migrateLegsLibrary();
+    ensureHomeSettings();
   }catch(e){
     state.records=[];state.items=JSON.parse(JSON.stringify(DEFAULT_ITEMS));state.library=buildDefaultLibrary();
     state.homeOrder=DEFAULT_ORDER.slice();state.homeVisible={...DEFAULT_VISIBLE};state.goals={...DEFAULT_GOAL_PER_ITEM};
+    state.unlockedMedals=[];state.effectPool=Array.from({length:30},(_,i)=>i+1);
   }
 }
-function saveData(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({version:'v15',records:state.records,items:state.items,library:state.library,homeOrder:state.homeOrder,homeVisible:state.homeVisible,goals:state.goals}));}catch(e){toast('儲存失敗');}}
+function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify({
+      version:'v15',
+      records:state.records,
+      items:state.items,
+      library:state.library,
+      homeOrder:state.homeOrder,
+      homeVisible:state.homeVisible,
+      goals:state.goals,
+      unlockedMedals: state.unlockedMedals,
+      effectPool: state.effectPool
+    }));
+  }catch(e){toast('儲存失敗');}
+}
 function purgeExpired(){const cutoff=toDateStr(addDays(todayDate(),-RETENTION));const before=state.records.length;state.records=state.records.filter(r=>r.date>=cutoff);const removed=before-state.records.length;if(removed>0)saveData();return removed;}
 function getDayRecords(d){return state.records.filter(r=>r.date===d).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));}
 function getDayGroupedRecords(d){const recs=getDayRecords(d),map=new Map();recs.forEach(r=>{const key=r.muscleKey+'||'+r.exerciseName;if(!map.has(key))map.set(key,{muscleKey:r.muscleKey,muscleName:itemName(r.muscleKey),exerciseName:r.exerciseName,count:0});map.get(key).count++;});return [...map.values()];}
@@ -588,6 +632,39 @@ function getExerciseDayCount(m,ex,d){return state.records.filter(r=>r.date===d&&
 function getItemDayCount(k,d){return state.records.filter(r=>r.date===d&&r.muscleKey===k).length;}
 function getItemRangeCount(k,days){const t=todayDate(),s=addDays(t,-(days-1)),range=new Set();for(let i=0;i<days;i++)range.add(toDateStr(addDays(s,i)));return state.records.filter(r=>r.muscleKey===k&&range.has(r.date)).length;}
 function getRangeStats(days){const t=todayDate(),s=addDays(t,-(days-1)),range=new Set();for(let i=0;i<days;i++)range.add(toDateStr(addDays(s,i)));const totals={};state.items.forEach(m=>totals[m.key]=0);let grand=0;state.records.forEach(r=>{if(range.has(r.date)&&totals[r.muscleKey]!==undefined){totals[r.muscleKey]++;grand++;}});return {totals,grandTotal:grand,startDate:toDateStr(s),endDate:toDateStr(t)};}
+
+function triggerMedalCheck() {
+  const todayStr = toDateStr(todayDate());
+  let changed = false;
+  
+  state.items.forEach(m => {
+    const key = m.key;
+    const goal = state.goals[key] || 1;
+    const weekCount = getItemRangeCount(key, 7);
+    
+    if (weekCount >= goal) {
+      // 如果今天尚未领过这个项目的奖牌
+      const hasEarnedToday = state.unlockedMedals.some(um => um.date === todayStr && um.itemKey === key);
+      if (!hasEarnedToday) {
+        // 抽特效
+        if (state.effectPool.length === 0) {
+          state.effectPool = Array.from({length: 30}, (_, i) => i + 1); // 重置池子
+        }
+        const randomIndex = Math.floor(Math.random() * state.effectPool.length);
+        const fx = state.effectPool.splice(randomIndex, 1)[0];
+        
+        state.unlockedMedals.push({
+          date: todayStr,
+          itemKey: key,
+          fx: fx
+        });
+        changed = true;
+      }
+    }
+  });
+  
+  if (changed) saveData();
+}
 
 function render(){
   try {
@@ -629,7 +706,7 @@ function renderHome(){
 
 function openItemModal(key){
   if(modalOpen)return;
-  const days=[]; // 產生近 7 天
+  const days=[];
   for (let i = 0; i < 7; i++) {
     days.push(daysAgoStr(i));
   }
@@ -856,37 +933,56 @@ function buildEditItemsView(){
   return `<div class="setting-section-title">編輯首頁項目</div><p class="setting-section-desc">可修改名稱、顏色、單位，修改後自動儲存。新項目預設為「肌肉」，單位為「組」。</p><div class="edit-list">${rows}</div><button class="add-item-btn" data-act="add-custom-item">+ 新增項目</button><button class="done-btn" data-act="exit-edit-items" style="margin-top:20px;width:100%;padding:14px;font-size:15px">✓ 完成並返回</button>`;
 }
 function buildMedalsView(){
-  const { totals } = getRangeStats(SUMMARY_DAYS);
-  const targetCounts={};
-  state.items.forEach(m=>{targetCounts[m.key]=countGoalReachedDays(m.key,state.goals[m.key]||1);});
+  const earned = [];
+  const locked = [];
   
-  const earned=[],locked=[];const effectEarned={};
+  // 已获得的奖牌（固定记录）
+  const sortedMedals = [...state.unlockedMedals].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
   
-  state.items.forEach(m=>{
-    const v = totals[m.key] || 0;
-    const goal = state.goals[m.key] || 1;
-    // 解鎖條件：單日達標 或 過去7天總和達標
-    if (targetCounts[m.key] > 0 || (goal > 0 && v >= goal)) {
-      const fx = pickEffectIndex(toDateStr(todayDate()) + '|' + m.key, GOAL_FX_COUNT) + 1;
-      effectEarned[fx]=true;
-    }
+  sortedMedals.forEach(um => {
+    const m = getItem(um.itemKey);
+    const itemName = m ? m.name : um.itemKey;
+    const fxName = EFFECT_NAMES[um.fx - 1];
+    const emoji = EFFECT_EMOJIS[um.fx - 1];
+    
+    earned.push(`
+      <div class="medal-card earned" style="grid-column: span 2;">
+        <div class="medal-head">
+          <div class="medal-icon">✦</div>
+          <div class="medal-name">${itemName} 達標</div>
+        </div>
+        <div class="medal-meta">獲得特效：<b>${fxName} ${emoji}</b><br>日期：${um.date}</div>
+      </div>
+    `);
   });
   
-  for(let fx=1;fx<=GOAL_FX_COUNT;fx++){
-    const name=EFFECT_NAMES[fx-1];
-    if(effectEarned[fx]){
-      earned.push({kind:'effect',name,current:1,target:1,meta:'特效成就'});
-    }else{
-      locked.push({kind:'effect',name,current:0,target:1,meta:'特效成就'});
+  // 未获得的特效
+  const unlockedFxSet = new Set(state.unlockedMedals.map(um => um.fx));
+  for (let fx = 1; fx <= 30; fx++) {
+    if (!unlockedFxSet.has(fx)) {
+      locked.push(`
+        <div class="medal-card locked">
+          <div class="medal-head">
+            <div class="medal-icon">?</div>
+            <div class="medal-name">${EFFECT_NAMES[fx-1]}</div>
+          </div>
+          <div class="medal-meta">特效成就</div>
+          <div class="medal-progress-bg"><div class="medal-progress" style="width:0%"></div></div>
+          <div class="medal-progress-text">0 / 1</div>
+        </div>
+      `);
     }
   }
-  state.items.forEach(m=>{const cnt=targetCounts[m.key]||0;MEDAL_MILESTONES.forEach(ms=>{const label=`${m.name}達標 ${ms} 次`;if(cnt>=ms)earned.push({kind:'milestone',name:label,current:cnt,target:ms,meta:`${m.name}已達標 ${cnt} 次`});else locked.push({kind:'milestone',name:label,current:cnt,target:ms,meta:`${m.name}進度 ${cnt} / ${ms} 次`});});});
-  locked.sort((a,b)=>(b.current/b.target)-(a.current/a.target));
-  const earnedHTML=earned.map(item=>{const icon=item.kind==='effect'?'✦':'★';const meta=item.kind==='effect'?'已解鎖特效':`已達成 ${item.current} 次`;return `<div class="medal-card earned"><div class="medal-head"><div class="medal-icon">${icon}</div><div class="medal-name">${esc(item.name)}</div></div><div class="medal-meta">${meta}</div><div class="medal-progress-bg"><div class="medal-progress" style="width:100%"></div></div><div class="medal-progress-text">${item.current} / ${item.target}</div></div>`;}).join('');
-  const lockedHTML=locked.map(item=>{const pct=Math.min((item.current/item.target)*100,100);return `<div class="medal-card locked"><div class="medal-head"><div class="medal-icon">?</div><div class="medal-name">${esc(item.name)}</div></div><div class="medal-meta">${esc(item.meta)}</div><div class="medal-progress-bg"><div class="medal-progress" style="width:${pct}%"></div></div><div class="medal-progress-text">${item.current} / ${item.target}</div></div>`;}).join('');
-  return `<div class="medal-section-title">已獲得的成就<span class="count">${earned.length} 個</span></div>${earned.length?`<div class="medal-grid">${earnedHTML}</div>`:'<div class="medal-empty">Ba b支持你,加油喔</div>'}<div class="medal-section-title">未獲得的成就<span class="count">${locked.length} 個</span></div>${locked.length?`<div class="medal-grid">${lockedHTML}</div>`:'<div class="medal-empty">全部成就已解鎖！</div>'}`;
+  
+  return `
+    <div class="medal-section-title">已獲得的成就<span class="count">${earned.length} 個</span></div>
+    ${earned.length ? `<div class="medal-grid">${earned.join('')}</div>` : '<div class="medal-empty">Ba b支持你,加油喔</div>'}
+    
+    <div class="medal-section-title">未獲得的特效<span class="count">${locked.length} 個</span></div>
+    ${locked.length ? `<div class="medal-grid">${locked.join('')}</div>` : '<div class="medal-empty">全部特效已解鎖！</div>'}
+  `;
 }
-function countGoalReachedDays(key,goal){if(!goal||goal<=0)return 0;const map={};state.records.forEach(r=>{if(r.muscleKey===key)map[r.date]=(map[r.date]||0)+1;});let c=0;Object.values(map).forEach(v=>{if(v>=goal)c++;});return c;}
+
 function bindDragAndDrop(){
   const list=$('#dragList');if(!list)return;let dragEl=null;
   list.querySelectorAll('.drag-item').forEach(item=>{
@@ -973,6 +1069,8 @@ document.addEventListener('click',e=>{
   const exName=item.dataset.ex,key=state.activeMuscle;if(!exName||!key)return;
   state.records.push({id:uid(),date:state.centerDate,muscleKey:key,muscleName:itemName(key),exerciseName:exName,createdAt:Date.now()});
   saveData();
+  triggerMedalCheck(); // 達標檢查
+  
   const cntEl=item.querySelector('.ex-count'),minusBtn=item.querySelector('.ex-minus');const cur=Number(cntEl?.textContent)||0;const next=cur+1;
   if(cntEl){cntEl.textContent=next;cntEl.classList.remove('zero');}if(minusBtn)minusBtn.disabled=false;
   refreshMuscleTotal(key,state.centerDate);
@@ -1061,6 +1159,7 @@ window.addEventListener('popstate', () => {
 
 function init(){
   loadData();
+  triggerMedalCheck(); // 初始化時先檢查有沒有歷史達標
   const removed=purgeExpired();
   try{
     history.replaceState(null,'');
