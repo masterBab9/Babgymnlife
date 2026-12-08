@@ -88,10 +88,16 @@
   .home-bar-row{margin-bottom:16px;cursor:pointer;border-radius:10px;transition:background .15s;padding:6px 8px;margin-left:-8px;margin-right:-8px;}
   .home-bar-row:hover{background:rgba(255,255,255,.04);}
   .home-bar-row:last-child{margin-bottom:0;}
-  .home-bar-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;}
-  .home-bar-name{font-size:13.5px;font-weight:600;}
-  .home-bar-val{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .home-bar-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;gap:8px;}
+  .home-bar-name{font-size:13.5px;font-weight:600;min-width:0;}
+  .home-bar-val{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap;}
   .home-bar-val small{font-size:10px;font-weight:500;color:var(--muted);margin-left:2px;}
+  .home-title-badge{
+    display:inline-block;font-size:9.5px;font-weight:800;color:#ffd700;
+    background:linear-gradient(135deg,rgba(255,215,0,.18),rgba(184,134,11,.08));
+    border:1px solid rgba(255,215,0,.4);border-radius:999px;padding:1px 7px;
+    margin-left:6px;white-space:nowrap;vertical-align:middle;letter-spacing:0;
+  }
   .home-bar-bg{height:14px;background:var(--surface);border-radius:7px;overflow:hidden;border:1px solid var(--border);}
   .home-bar{height:100%;border-radius:7px;position:relative;overflow:hidden;transition:width .6s cubic-bezier(.22,1,.36,1);}
   .home-bar.red{background:linear-gradient(90deg,#c62828,#ff5d5d);box-shadow:0 0 8px rgba(255,93,93,.4);}
@@ -311,25 +317,33 @@
   .medal-section-title{font-size:13px;font-weight:700;margin:20px 0 10px;display:flex;align-items:center;gap:8px;}
   .medal-section-title .count{font-size:11px;font-weight:600;color:var(--muted);}
   .medal-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
-  .medal-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;}
+  .medal-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;min-width:0;}
   .medal-card.earned{border-color:rgba(255,215,0,.45);background:linear-gradient(180deg,rgba(255,215,0,.06),var(--surface));}
   .medal-card.locked{opacity:.82;}
   .medal-head{display:flex;align-items:center;gap:8px;min-width:0;}
   .medal-icon{width:22px;height:22px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#0e1116;background:var(--surface-2);border:1px solid var(--border);}
   .medal-card.earned .medal-icon{background:linear-gradient(135deg,#ffd700,#b8860b);border-color:#ffd700;color:#3a2a00;}
   .medal-name{flex:1;font-size:12px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .medal-meta{font-size:10.5px;color:var(--muted);line-height:1.5;}
+  .medal-meta{font-size:10.5px;color:var(--muted);line-height:1.55;}
   .medal-meta b{color:var(--accent);font-weight:800;}
+  .medal-card.earned .medal-meta{font-size:10px;line-height:1.45;}
+  .medal-card.earned .medal-name{font-size:11.5px;}
   .medal-progress-bg{height:7px;background:var(--surface-2);border-radius:4px;overflow:hidden;border:1px solid var(--border);}
   .medal-progress{height:100%;border-radius:4px;background:linear-gradient(90deg,#8fdb2e,#b6ff3c);transition:width .5s cubic-bezier(.22,1,.36,1);}
   .medal-card.earned .medal-progress{background:linear-gradient(90deg,#b8860b,#ffd700 50%,#fff3a0 60%,#ffd700);background-size:200% 100%;animation:goldFlow 2.2s linear infinite;}
   .medal-progress-text{font-size:10px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;}
   .milestone-row{display:flex;flex-wrap:wrap;gap:3px;}
-  .milestone-badge{font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:0;}
+  .milestone-badge{font-size:9px;font-weight:700;padding:1px 5px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:0;cursor:help;}
   .milestone-badge.earned{background:linear-gradient(135deg,rgba(255,215,0,.28),rgba(184,134,11,.12));border-color:rgba(255,215,0,.65);color:#ffd700;}
+  .title-badge{
+    display:inline-block;font-size:10px;font-weight:800;color:#ffd700;
+    background:linear-gradient(135deg,rgba(255,215,0,.25),rgba(184,134,11,.1));
+    border:1px solid rgba(255,215,0,.55);border-radius:999px;padding:1px 8px;
+    margin-top:2px;letter-spacing:.02em;
+  }
   .medal-empty{text-align:center;padding:26px 16px;border:1px dashed var(--border);border-radius:14px;color:var(--muted);font-size:12px;line-height:1.7;}
 
-  .toast{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 80px);transform:translate(-50%,12px);background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:999px;font-size:12.5px;white-space:nowrap;opacity:0;transition:opacity .25s,transform .25s;z-index:100;pointer-events:none;}
+  .toast{position:fixed;left:50%;bottom:calc(var(--safe-bottom) + 80px);transform:translate(-50%,12px);background:var(--surface-2);border:1px solid var(--border);color:var(--text);padding:10px 18px;border-radius:999px;font-size:12.5px;max-width:calc(100vw - 32px);text-align:center;line-height:1.5;opacity:0;transition:opacity .25s,transform .25s;z-index:100;pointer-events:none;}
   .toast.show{opacity:1;transform:translate(-50%,0);}
   .app-version{
     position:fixed;left:6px;bottom:calc(var(--safe-bottom) + 4px);
@@ -500,6 +514,23 @@ const EFFECT_EMOJIS = [
   '↔️', '💍', '🏎️', '👻', '🎆'
 ];
 const MEDAL_MILESTONES=[10,50,100,200,500,1000];
+
+/* ===== 里程碑稱號表（內建項目專屬，其他自訂項目用通用後綴） ===== */
+const MILESTONE_TITLES = {
+  chest:      ['胸肌小成','胸肌有料','胸肌達人','鐵胸大師','胸猛宗師','胸霸傳說'],
+  back:       ['背肌小成','背肌有型','背肌達人','鐵背大師','背多分宗師','背影殺手傳說'],
+  'arm-ext':  ['手伸小成','手伸有勁','手伸達人','鐵臂大師','手伸宗師','手伸無敵傳說'],
+  'arm-flex': ['手屈小成','手屈有力','手屈達人','鐵腕大師','手屈宗師','手屈霸王傳說'],
+  'leg-ext':  ['腳伸小成','腳伸有力','腳伸達人','鐵腿大師','腳伸宗師','腳踏實地傳說'],
+  'leg-flex': ['腳屈小成','腳屈有勁','腳屈達人','鐵腳大師','腳屈宗師','腳屈無敵傳說'],
+  shoulders:  ['膊肌小成','膊肌有型','膊肌達人','鐵肩大師','膊肌宗師','肩負重任傳說'],
+  glutes:     ['屁股小成','屁股有力','屁股達人','鐵臀大師','屁股宗師','一屁股傳說'],
+  legs:       ['瘦身小成','瘦身有成','瘦身達人','瘦身大師','瘦身宗師','瘦身傳說'],
+  meal:       ['食飯小成','食飯有規律','食飯達人','食神大師','食飯宗師','食神傳說'],
+  sleep:      ['瞓覺小成','瞓覺有質素','瞓覺達人','瞓覺大師','瞓覺宗師','睡神傳說']
+};
+const DEFAULT_TITLE_SUFFIX = ['小成','有成','達人','大師','宗師','傳說'];
+
 const DEFAULT_LIBRARY={
   chest:['Bench Press','Incline Bench Press','Decline Bench Press','Dumbbell Fly','Cable Crossover','Push Up','Dips','Incline Dumbbell Press','Pec Deck','Machine Chest Press'],
   back:['Pull Up','Barbell Row','Lat Pulldown','Seated Cable Row','T-Bar Row','Deadlift','Face Pull','Dumbbell Row','Straight Arm Pulldown','Hyperextension'],
@@ -534,6 +565,27 @@ const itemColor=k=>{const m=getItem(k);return m?m.color:'#8a94a6';};
 const itemUnit=k=>{const m=getItem(k);return m?m.unit:'';};
 const muscleShort=k=>{const m=getItem(k);return m&&m.name?m.name.slice(0,1):'·';};
 
+/* ===== 稱號查詢 ===== */
+function getTitle(itemKey, milestoneIndex){
+  const arr = MILESTONE_TITLES[itemKey];
+  if(arr && arr[milestoneIndex]) return arr[milestoneIndex];
+  const m = getItem(itemKey);
+  const base = m ? m.name : itemKey;
+  return base + (DEFAULT_TITLE_SUFFIX[milestoneIndex] || '傳說');
+}
+function getCurrentTitleInfo(itemKey){
+  const total = (state.lifetimeCounts && state.lifetimeCounts[itemKey]) || 0;
+  let idx = -1;
+  MEDAL_MILESTONES.forEach((ms,i)=>{ if(total>=ms) idx=i; });
+  if(idx<0) return null;
+  return { milestone: MEDAL_MILESTONES[idx], title: getTitle(itemKey, idx) };
+}
+function titleBadgeHTML(key){
+  const info = getCurrentTitleInfo(key);
+  if(!info) return '';
+  return `<span class="home-title-badge">${esc(info.title)}</span>`;
+}
+
 const itemNameHTML=(k,v,g)=>{
   const m=getItem(k);
   if(!m)return esc(k);
@@ -563,11 +615,11 @@ function brandHTML(){
 
 const state={
   page:'home',mode:'view',centerDate:daysAgoStr(1),activeMuscle:null,records:[],library:{},editMode:false,editingItemId:null,historyRange:7,items:[],homeOrder:[],homeVisible:{},goals:{},goalTab:'medals',isEditingItems:false,
-  unlockedMedals: [], // { date, itemKey, fx }  每週達標特效
-  effectPool: [],     // 未抽取的特效池
-  lifetimeCounts: null,   // 每個項目生涯累積次數
-  milestoneMedals: [],    // [{itemKey, milestone, date}]
-  addOrigin: 'records'    // 'records' | 'home'（進入 add-exercise 的來源）
+  unlockedMedals: [],
+  effectPool: [],
+  lifetimeCounts: null,
+  milestoneMedals: [],
+  addOrigin: 'records'
 };
 let modalOpen=false;
 let isAnimating=false;
@@ -585,12 +637,10 @@ function ensureHomeSettings(){
 }
 
 function initLifetimeFromRecords(){
-  // 首次使用或舊資料升級：用現有紀錄做初算
   state.lifetimeCounts={};
   state.items.forEach(it=>{
     state.lifetimeCounts[it.key]=state.records.filter(r=>r.muscleKey===it.key).length;
   });
-  // 同時補回已達成的里程碑
   const todayStr=toDateStr(todayDate());
   state.items.forEach(it=>{
     const total=state.lifetimeCounts[it.key]||0;
@@ -669,7 +719,7 @@ function getItemDayCount(k,d){return state.records.filter(r=>r.date===d&&r.muscl
 function getItemRangeCount(k,days){const t=todayDate(),s=addDays(t,-(days-1)),range=new Set();for(let i=0;i<days;i++)range.add(toDateStr(addDays(s,i)));return state.records.filter(r=>r.muscleKey===k&&range.has(r.date)).length;}
 function getRangeStats(days){const t=todayDate(),s=addDays(t,-(days-1)),range=new Set();for(let i=0;i<days;i++)range.add(toDateStr(addDays(s,i)));const totals={};state.items.forEach(m=>totals[m.key]=0);let grand=0;state.records.forEach(r=>{if(range.has(r.date)&&totals[r.muscleKey]!==undefined){totals[r.muscleKey]++;grand++;}});return {totals,grandTotal:grand,startDate:toDateStr(s),endDate:toDateStr(t)};}
 
-/* ===== 生涯累積 + 里程碑 ===== */
+/* ===== 生涯累積 + 里程碑 + 稱號 ===== */
 function checkMilestones(itemKey){
   const total=state.lifetimeCounts[itemKey]||0;
   let changed=false;
@@ -687,19 +737,27 @@ function checkAllMilestones(){
   if(changed)saveData();
 }
 function increaseLifetime(itemKey){
-  state.lifetimeCounts[itemKey]=(state.lifetimeCounts[itemKey]||0)+1;
-  if(checkMilestones(itemKey)){
-    saveData();
-    const earned=MEDAL_MILESTONES.filter(ms=>ms===(state.lifetimeCounts[itemKey]));
-    if(earned.length){
-      toast(`🏅 ${itemName(itemKey)} 生涯累積 ${earned[0]} 次達成！`);
+  const before = (state.lifetimeCounts[itemKey]||0);
+  const after = before + 1;
+  state.lifetimeCounts[itemKey] = after;
+  let newTitle = null, newMs = null;
+  MEDAL_MILESTONES.forEach((ms,i)=>{
+    if(before < ms && after >= ms){
+      if(!state.milestoneMedals.some(m=>m.itemKey===itemKey&&m.milestone===ms)){
+        state.milestoneMedals.push({itemKey,milestone:ms,date:toDateStr(todayDate())});
+      }
+      newTitle = getTitle(itemKey, i);
+      newMs = ms;
     }
+  });
+  saveData();
+  if(newTitle){
+    setTimeout(()=>toast(`🏅 ${itemName(itemKey)} 生涯 ${newMs} 次！獲得稱號「${newTitle}」`), 150);
   }
 }
 function decreaseLifetime(itemKey){
   const v=Math.max(0,(state.lifetimeCounts[itemKey]||0)-1);
   state.lifetimeCounts[itemKey]=v;
-  // 若降回里程碑以下，移除該獎牌
   state.milestoneMedals=state.milestoneMedals.filter(m=>!(m.itemKey===itemKey&&m.milestone>v));
 }
 
@@ -756,7 +814,7 @@ function renderHome(){
   const rows=order.map(key=>{
     const m=getItem(key);if(!m)return'';
     const v=totals[key]||0,target=state.goals[key]||1,lvl=barLevel(v,target),pct=barWidth(v,target);
-    return `<div class="home-bar-row" data-key="${key}"><div class="home-bar-head"><span class="home-bar-name">${itemNameHTML(key,v,target)}</span><span class="home-bar-val">${v}<small>${m.unit}</small></span></div><div class="home-bar-bg"><div class="home-bar ${lvl}" style="width:${pct}%"></div></div></div>`;
+    return `<div class="home-bar-row" data-key="${key}"><div class="home-bar-head"><span class="home-bar-name">${itemNameHTML(key,v,target)}${titleBadgeHTML(key)}</span><span class="home-bar-val">${v}<small>${m.unit}</small></span></div><div class="home-bar-bg"><div class="home-bar ${lvl}" style="width:${pct}%"></div></div></div>`;
   }).join('');
   $('#app').innerHTML=`<div class="home-page"><div class="home-header"><div class="page-header-left">${brandHTML()}<span class="page-subtitle">過去 7 天各項總數</span></div></div><div class="home-chart"><div class="home-chart-inner">${rows||'<div class="empty">目前沒有顯示任何項目，請到「目標與獎牌」開啟。</div>'}<div class="home-date-range">${fmtDateLong(startDate)} — ${fmtDateLong(endDate)}</div></div></div>
   <button class="goal-fab" data-act="go-goal">目標<br>與獎牌</button>
@@ -800,7 +858,6 @@ function openItemModal(key){
     }
     if(e.target.id==='modalAddBtn') {
       closeItemModal();
-      // 【新規則】直接進入該肌肉的動作列表，日期用「實時（今天）」
       state.centerDate = daysAgoStr(0);
       state.page = 'add-exercise';
       state.activeMuscle = key;
@@ -823,7 +880,7 @@ function renderHistory(){
 function buildHistoryContent(){
   const days=state.historyRange,{totals,grandTotal,startDate,endDate}=getRangeStats(days);
   const order=state.homeOrder.filter(k=>state.homeVisible[k]!==false);
-  const rows=order.map(key=>{const m=getItem(key);if(!m)return'';const v=totals[key]||0,target=state.goals[key]||1,lvl=barLevel(v,target),pct=barWidth(v,target);return `<div class="home-bar-row" style="cursor:default"><div class="home-bar-head"><span class="home-bar-name">${itemNameHTML(key,v,target)}</span><span class="home-bar-val">${v}<small>${m.unit}</small></span></div><div class="home-bar-bg"><div class="home-bar ${lvl}" style="width:${pct}%"></div></div></div>`;}).join('');
+  const rows=order.map(key=>{const m=getItem(key);if(!m)return'';const v=totals[key]||0,target=state.goals[key]||1,lvl=barLevel(v,target),pct=barWidth(v,target);return `<div class="home-bar-row" style="cursor:default"><div class="home-bar-head"><span class="home-bar-name">${itemNameHTML(key,v,target)}${titleBadgeHTML(key)}</span><span class="home-bar-val">${v}<small>${m.unit}</small></span></div><div class="home-bar-bg"><div class="home-bar ${lvl}" style="width:${pct}%"></div></div></div>`;}).join('');
   const content=$('#historyContent');
   if(content){
     content.innerHTML=`<div style="font-size:13px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between"><span>過去 ${days} 天各項總數</span><span>${grandTotal}<small style="font-size:10px;color:var(--muted)"> 單位</small></span></div><div style="margin-top:8px">${rows||'<div class="empty">沒有顯示任何項目。</div>'}</div><div class="home-date-range">${fmtDateLong(startDate)} — ${fmtDateLong(endDate)}</div>`;
@@ -998,7 +1055,7 @@ function buildEditItemsView(){
   return `<div class="setting-section-title">編輯首頁項目</div><p class="setting-section-desc">可修改名稱、顏色、單位，修改後自動儲存。新項目預設為「肌肉」，單位為「組」。</p><div class="edit-list">${rows}</div><button class="add-item-btn" data-act="add-custom-item">+ 新增項目</button><button class="done-btn" data-act="exit-edit-items" style="margin-top:20px;width:100%;padding:14px;font-size:15px">✓ 完成並返回</button>`;
 }
 function buildMedalsView(){
-  // ===== 已獲得的每週達標特效成就 =====
+  // ===== 已獲得的每週達標特效成就（每行兩格） =====
   const sortedMedals = [...state.unlockedMedals].sort((a,b) => (b.date || '').localeCompare(a.date || ''));
   const earnedHtml = sortedMedals.map(um => {
     const m = getItem(um.itemKey);
@@ -1006,16 +1063,16 @@ function buildMedalsView(){
     const fxName = EFFECT_NAMES[um.fx - 1];
     const emoji = EFFECT_EMOJIS[um.fx - 1];
     return `
-      <div class="medal-card earned" style="grid-column: span 2;">
+      <div class="medal-card earned">
         <div class="medal-head">
           <div class="medal-icon">✦</div>
           <div class="medal-name">${esc(nm)} 達標</div>
         </div>
-        <div class="medal-meta">獲得特效：<b>${esc(fxName)} ${emoji}</b><br>日期：${um.date}</div>
+        <div class="medal-meta"><b>${esc(fxName)} ${emoji}</b><br>${um.date}</div>
       </div>`;
   }).join('');
 
-  // ===== 生涯累積里程碑獎牌 =====
+  // ===== 生涯累積里程碑獎牌（連稱號） =====
   const visItems = state.items.filter(m => state.homeVisible[m.key] !== false);
   let milestoneEarnedCount = 0;
   const milestoneCards = visItems.map(m => {
@@ -1026,16 +1083,18 @@ function buildMedalsView(){
     MEDAL_MILESTONES.forEach(ms => { if (total >= ms) prev = ms; });
     const next = MEDAL_MILESTONES.find(ms => total < ms);
     const pct = next ? Math.min(100, ((total - prev) / (next - prev)) * 100) : 100;
-    const badges = MEDAL_MILESTONES.map(ms =>
-      `<span class="milestone-badge ${total >= ms ? 'earned' : ''}">${ms}</span>`
+    const badges = MEDAL_MILESTONES.map((ms,i) =>
+      `<span class="milestone-badge ${total >= ms ? 'earned' : ''}" title="${esc(getTitle(m.key,i))}">${ms}</span>`
     ).join('');
+    const curTitleInfo = getCurrentTitleInfo(m.key);
+    const titleHtml = curTitleInfo ? `<br>當前稱號：<span class="title-badge">${esc(curTitleInfo.title)}</span>` : '';
     return `
       <div class="medal-card ${earnedMs.length ? 'earned' : 'locked'}">
         <div class="medal-head">
           <div class="medal-icon">${earnedMs.length}</div>
           <div class="medal-name">${esc(m.name)}</div>
         </div>
-        <div class="medal-meta">生涯累積 <b>${total}</b> ${esc(m.unit)}</div>
+        <div class="medal-meta">生涯累積 <b>${total}</b> ${esc(m.unit)}${titleHtml}</div>
         <div class="milestone-row">${badges}</div>
         <div class="medal-progress-bg"><div class="medal-progress" style="width:${pct}%"></div></div>
         <div class="medal-progress-text">${next ? `${total} / ${next}` : '已全部達成'}</div>
@@ -1066,7 +1125,7 @@ function buildMedalsView(){
     ${sortedMedals.length ? `<div class="medal-grid">${earnedHtml}</div>` : '<div class="medal-empty">Ba b支持你,加油喔</div>'}
 
     <div class="medal-section-title">生涯累積成就<span class="count">${milestoneEarnedCount} 個</span></div>
-    <p class="setting-section-desc">每個項目生涯累積達到 10 / 50 / 100 / 200 / 500 / 1000 次，即可獲得對應獎牌。</p>
+    <p class="setting-section-desc">每個項目生涯累積達到 10 / 50 / 100 / 200 / 500 / 1000 次，即可獲得對應獎牌及稱號（滑鼠停留徽章可預覽）。</p>
     ${visItems.length ? `<div class="medal-grid">${milestoneCards}</div>` : '<div class="medal-empty">主頁目前沒有顯示任何項目。</div>'}
 
     <div class="medal-section-title">未獲得的特效<span class="count">${locked.length} 個</span></div>
@@ -1138,7 +1197,6 @@ document.addEventListener('click',e=>{
   if(act==='cancel-add'){state.page='records';state.activeMuscle=null;state.editMode=false;state.editingItemId=null;renderRecordsPage();updateGlobalNav();return;}
   if(act==='pick-muscle'){state.page='add-exercise';state.activeMuscle=el.dataset.muscle;state.editMode=false;state.editingItemId=null;updateOverlay();updateGlobalNav();return;}
   if(act==='back-to-muscle'){
-    // 若從主頁進入，返回主頁；否則回到選類別
     if(state.addOrigin==='home'){
       state.page='home';state.addOrigin=null;state.activeMuscle=null;state.editMode=false;state.editingItemId=null;
       render();return;
@@ -1166,7 +1224,7 @@ document.addEventListener('change',e=>{
   if(goalInp){const key=goalInp.dataset.goalInput;const v=Math.max(1,Math.min(999,parseInt(goalInp.value,10)||1));state.goals[key]=v;goalInp.value=v;saveData();toast(`已更新${itemName(key)}目標為 ${v}`);return;}
 });
 
-/* 增加記錄 + 生涯累積 */
+/* 增加記錄 + 生涯累積 + 稱號 toast */
 document.addEventListener('click',e=>{
   const item=e.target.closest('.exercise-item');if(!item)return;if(e.target.closest('.ex-minus'))return;
   const exName=item.dataset.ex,key=state.activeMuscle;if(!exName||!key)return;
@@ -1213,7 +1271,7 @@ document.addEventListener('keydown',e=>{
 });
 
 let toastTimer=null;
-function toast(msg){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el);}el.textContent=msg;requestAnimationFrame(()=>el.classList.add('show'));clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+function toast(msg){let el=document.querySelector('.toast');if(!el){el=document.createElement('div');el.className='toast';document.body.appendChild(el);}el.textContent=msg;requestAnimationFrame(()=>el.classList.add('show'));clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2600);}
 
 /* ===== 手機返回鍵：只做頁面切換，絕不退出 App ===== */
 window.addEventListener('popstate', () => {
@@ -1273,7 +1331,7 @@ window.addEventListener('popstate', () => {
 
 function init(){
   loadData();
-  triggerMedalCheck(); // 初始化時先檢查有沒有歷史達標
+  triggerMedalCheck();
   const removed=purgeExpired();
   try{
     history.replaceState(null,'');
